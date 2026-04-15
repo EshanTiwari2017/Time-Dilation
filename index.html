@@ -1,0 +1,233 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relativity Lab | Light Edition</title>
+    
+    <!-- 1. Tailwind CSS Engine -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. React and ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 3. Babel for JSX Translation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;700;900&display=swap');
+        
+        body {
+            background-color: #f0f4f8;
+            margin: 0;
+            color: #1e293b;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace !important;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 1);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Prevent number input arrows */
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .input-box {
+            background: #ffffff;
+            border: 2px solid #e2e8f0;
+            transition: all 0.2s ease;
+        }
+
+        .input-box:focus-within {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function App() {
+            const C = 299792458; // Exact speed of light in m/s
+            
+            const [velocityInput, setVelocityInput] = useState("86.6");
+            const [unit, setUnit] = useState("percent");
+            const [yourTime, setYourTime] = useState(1);
+            const [earthTime, setEarthTime] = useState(2);
+            const [showError, setShowError] = useState(false);
+
+            const unitToMps = {
+                mps: 1,
+                kmh: 1 / 3.6,
+                mph: 0.44704,
+                kms: 1000,
+                percent: C / 100
+            };
+
+            const calculateFactor = () => {
+                const v = parseFloat(velocityInput) * unitToMps[unit];
+                if (v >= C) return { factor: 0, isInfinite: true };
+                
+                const factor = Math.sqrt(1 - (v * v) / (C * C));
+                return { factor, isInfinite: false };
+            };
+
+            const { factor, isInfinite } = calculateFactor();
+
+            useEffect(() => {
+                if (isInfinite) {
+                    setEarthTime("∞ (Infinite)");
+                } else {
+                    const result = yourTime / factor;
+                    setEarthTime(result.toLocaleString(undefined, { 
+                        minimumFractionDigits: 2, 
+                        maximumFractionDigits: 6 
+                    }));
+                }
+            }, [yourTime, velocityInput, unit, factor, isInfinite]);
+
+            const handleEarthChange = (val) => {
+                const rawVal = val.replace(/,/g, '');
+                setEarthTime(val);
+                const num = parseFloat(rawVal);
+                if (!isNaN(num) && !isInfinite && factor !== 0) {
+                    setYourTime((num * factor).toFixed(6));
+                }
+            };
+
+            const validateSpeed = () => {
+                const v = parseFloat(velocityInput) * unitToMps[unit];
+                if (v >= C) setShowError(true);
+            };
+
+            return (
+                <div className="min-h-screen flex items-center justify-center p-4">
+                    <div className="glass-panel max-w-2xl w-full rounded-[2.5rem] p-8 sm:p-12 relative overflow-hidden">
+                        
+                        <header className="text-center mb-10 relative z-10">
+                            <h1 className="text-3xl font-[900] tracking-tight text-slate-900 mb-1">
+                                TIME DILATION <span className="text-blue-600">LAB</span>
+                            </h1>
+                            <div className="h-1 w-12 bg-blue-600 mx-auto rounded-full mb-2"></div>
+                            <p className="text-slate-400 text-[10px] font-bold uppercase tracking-[0.3em]">Special Relativity Engine</p>
+                        </header>
+
+                        {/* Velocity Section */}
+                        <div className="mb-10 relative z-10">
+                            <label className="text-slate-500 font-bold text-[10px] tracking-widest uppercase mb-3 block text-center sm:text-left">
+                                Travel Velocity (v)
+                            </label>
+                            <div className="flex flex-col sm:flex-row gap-3">
+                                <input 
+                                    type="number" 
+                                    value={velocityInput}
+                                    onChange={(e) => setVelocityInput(e.target.value)}
+                                    onBlur={validateSpeed}
+                                    className="flex-[3] input-box rounded-2xl p-4 text-2xl text-slate-800 font-mono outline-none"
+                                />
+                                <select 
+                                    value={unit} 
+                                    onChange={(e) => setUnit(e.target.value)}
+                                    className="flex-1 bg-slate-100 border-2 border-transparent rounded-2xl p-4 text-slate-700 font-bold outline-none cursor-pointer hover:bg-slate-200 transition-colors"
+                                >
+                                    <option value="percent">% of c</option>
+                                    <option value="mps">m/s</option>
+                                    <option value="kms">km/s</option>
+                                    <option value="kmh">km/h</option>
+                                    <option value="mph">mph</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        {/* Converter Section */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 relative z-10">
+                            <div className="space-y-3">
+                                <label className="block text-center text-[10px] text-blue-600 font-bold uppercase tracking-widest">Traveler Clock (Ship)</label>
+                                <div className="input-box rounded-3xl p-6 group">
+                                    <input 
+                                        type="number" 
+                                        value={yourTime} 
+                                        onChange={(e) => setYourTime(e.target.value)} 
+                                        className="w-full bg-transparent text-center text-4xl font-mono text-slate-800 outline-none"
+                                    />
+                                    <p className="text-[10px] text-slate-400 text-center mt-2 uppercase font-bold">Seconds</p>
+                                </div>
+                            </div>
+                            <div className="space-y-3">
+                                <label className="block text-center text-[10px] text-slate-500 font-bold uppercase tracking-widest">Earth Clock (Home)</label>
+                                <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-6">
+                                    <input 
+                                        type="text" 
+                                        value={earthTime} 
+                                        onChange={(e) => handleEarthChange(e.target.value)} 
+                                        className="w-full bg-transparent text-center text-4xl font-mono text-slate-400 outline-none"
+                                    />
+                                    <p className="text-[10px] text-slate-300 text-center mt-2 uppercase font-bold">Seconds</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="mt-8 p-4 bg-blue-50 rounded-2xl border border-blue-100 flex items-center justify-between">
+                            <span className="text-[10px] font-bold text-blue-400 uppercase tracking-widest">Dilation Factor</span>
+                            <span className="text-xl font-mono font-bold text-blue-600">
+                                {isInfinite ? "Infinite" : (1/factor).toFixed(6) + "x"}
+                            </span>
+                        </div>
+
+                        <footer className="mt-10 text-center text-slate-300 relative z-10">
+                            <p className="text-[9px] font-mono">
+                                c = 299,792,458 m/s | Eshan's Physics Lab
+                            </p>
+                        </footer>
+                    </div>
+
+                    {/* Speed Limit Modal */}
+                    {showError && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-900/40 backdrop-blur-sm">
+                            <div className="max-w-md bg-white p-10 rounded-[2.5rem] shadow-2xl border border-red-100">
+                                <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mb-6">
+                                    <span className="text-red-500 text-3xl font-bold">!</span>
+                                </div>
+                                <h2 className="text-slate-900 font-[900] text-2xl mb-4 tracking-tight">COSMIC SPEED LIMIT</h2>
+                                <p className="text-slate-600 text-sm leading-relaxed mb-8">
+                                    According to Einstein's Special Theory of Relativity, anything with mass cannot reach or exceed the speed of light. 
+                                    As the object accelerates towards the speed of light, the mass of the object actually starts to increase. 
+                                    If the object reached the speed of light, it would have an infinite amount of kinetic energy, 
+                                    which doesn't actually exist in the universe.
+                                </p>
+                                <button 
+                                    onClick={() => { setShowError(false); setVelocityInput("99.99"); setUnit("percent"); }}
+                                    className="w-full bg-slate-900 hover:bg-blue-600 text-white font-bold py-5 rounded-2xl transition-all uppercase tracking-widest text-xs shadow-xl"
+                                >
+                                    I Understand
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
+
+```
+
